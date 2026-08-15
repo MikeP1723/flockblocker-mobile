@@ -13,25 +13,52 @@ import { MAP_STYLE_URL } from "../config.ts";
 interface Props {
   cameras: Camera[];
   fix: { lat: number; lon: number } | null;
+  focused: { id: string; lat: number; lon: number } | null;
+}
+
+interface CamTarget {
+  center: [number, number];
+  zoom: number;
+  key: number; // bump to remount the Camera and re-apply the target
 }
 
 // Renders all loaded cameras as a single GeoJSON source + GPU CircleLayer —
 // handles thousands of points far better than individual markers.
-export function CameraMap({ cameras, fix }: Props) {
-  // Recentering by remounting the Camera (bumping its `key`) re-applies its
-  // initial center to the latest fix. This is reliable across MapLibre versions
-  // and the new architecture, where the imperative setCamera/flyTo only fired
-  // once. The map only recenters on the first fix and on button taps — between
-  // those, location updates don't move the camera, so you can pan freely.
-  const [recenterNonce, setRecenterNonce] = useState(0);
+export function CameraMap({ cameras, fix, focused }: Props) {
+  // All camera moves go through one keyed remount: imperative setCamera/flyTo
+  // only fired once under the new architecture, so we remount the Camera to
+  // re-apply its initial center/zoom. Between moves, location updates don't
+  // touch the camera, so you can pan freely.
+  const [cam, setCam] = useState<CamTarget>({
+    center: [-84.39, 33.75],
+    zoom: 10,
+    key: 0,
+  });
   const didInitialCenter = useRef(false);
 
+  // Center on the user the first time a fix arrives.
   useEffect(() => {
     if (fix && !didInitialCenter.current) {
       didInitialCenter.current = true;
-      setRecenterNonce((n) => n + 1);
+      setCam((c) => ({ center: [fix.lon, fix.lat], zoom: 15, key: c.key + 1 }));
     }
   }, [fix]);
+
+  // Tapping the alert focuses a camera: center + zoom in on it.
+  useEffect(() => {
+    if (focused) {
+      setCam((c) => ({
+        center: [focused.lon, focused.lat],
+        zoom: 17,
+        key: c.key + 1,
+      }));
+    }
+  }, [focused]);
+
+  const recenterOnMe = () => {
+    if (!fix) return;
+    setCam((c) => ({ center: [fix.lon, fix.lat], zoom: 15, key: c.key + 1 }));
+  };
 
   const featureCollection = useMemo(
     () => ({
@@ -40,7 +67,7 @@ export function CameraMap({ cameras, fix }: Props) {
         type: "Feature" as const,
         id: c.id,
         geometry: { type: "Point" as const, coordinates: [c.lon, c.lat] },
-        properties: { type: c.type },
+        properties: { type: c.type, id: c.id },
       })),
     }),
     [cameras]
@@ -50,15 +77,23 @@ export function CameraMap({ cameras, fix }: Props) {
     <View style={styles.container}>
       <MapView style={styles.map} mapStyle={MAP_STYLE_URL} logoEnabled={false}>
         <MapCamera
-          key={`cam-${recenterNonce}`}
-          defaultSettings={{
-            centerCoordinate: fix ? [fix.lon, fix.lat] : [-84.39, 33.75],
-            zoomLevel: fix ? 15 : 10,
-          }}
+          key={`cam-${cam.key}`}
+          defaultSettings={{ centerCoordinate: cam.center, zoomLevel: cam.zoom }}
         />
         <UserLocation visible renderMode="native" />
 
         <ShapeSource id="cameras" shape={featureCollection}>
+          {/* Highlight halo behind the dot for the focused camera. */}
+          <CircleLayer
+            id="camera-focus"
+            filter={["==", ["get", "id"], focused?.id ?? ""]}
+            style={{
+              circleRadius: 16,
+              circleColor: "rgba(34,211,238,0.35)", // cyan halo
+              circleStrokeColor: "#22d3ee",
+              circleStrokeWidth: 3,
+            }}
+          />
           <CircleLayer
             id="camera-dots"
             style={{
@@ -80,7 +115,7 @@ export function CameraMap({ cameras, fix }: Props) {
 
       {fix ? (
         <Pressable
-          onPress={() => setRecenterNonce((n) => n + 1)}
+          onPress={recenterOnMe}
           style={({ pressed }) => [styles.recenter, pressed && styles.recenterPressed]}
           hitSlop={8}
           accessibilityLabel="Re-center on my location"

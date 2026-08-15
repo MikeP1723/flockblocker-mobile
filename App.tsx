@@ -17,6 +17,9 @@ import { SettingsSheet } from "./src/components/SettingsSheet.tsx";
 export default function App() {
   const { status, error, fix, region, loaded, nearby, paused } = useEngine();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [focused, setFocused] = useState<
+    { id: string; lat: number; lon: number } | null
+  >(null);
 
   // Haptic buzz on entering an alert state (not on every fix while inside it,
   // and not while paused).
@@ -48,7 +51,7 @@ export default function App() {
     <View style={styles.root}>
       <StatusBar style="light" />
       <View style={styles.mapWrap}>
-        <CameraMap cameras={loaded} fix={fix} />
+        <CameraMap cameras={loaded} fix={fix} focused={focused} />
       </View>
 
       {/* Absolute layer holds a normal SafeAreaView so insets actually apply. */}
@@ -89,7 +92,12 @@ export default function App() {
                 <Text style={styles.pausedText}>Monitoring paused</Text>
               </View>
             ) : (
-              <AlertBanner nearby={nearby} />
+              <AlertBanner
+                nearby={nearby}
+                onPressNearest={(cam) =>
+                  setFocused({ id: cam.id, lat: cam.lat, lon: cam.lon })
+                }
+              />
             )}
           </View>
         </SafeAreaView>

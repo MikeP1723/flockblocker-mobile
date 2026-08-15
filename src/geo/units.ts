@@ -9,5 +9,6 @@ export const metersToFeet = (m: number): number => m * FEET_PER_METER;
 export function formatDistanceFt(meters: number): string {
   const ft = metersToFeet(meters);
   const rounded = ft < 100 ? Math.round(ft / 5) * 5 : Math.round(ft / 10) * 10;
+  if (rounded === 0) return "<5 ft";
   return `${rounded} ft`;
 }
