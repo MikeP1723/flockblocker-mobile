@@ -10,10 +10,18 @@ import {
 import type { Camera } from "../data/types.ts";
 import { MAP_STYLE_URL } from "../config.ts";
 
+interface FocusedCamera {
+  id: string;
+  lat: number;
+  lon: number;
+  recenter: boolean; // banner tap flies + zooms; map-dot tap only highlights
+}
+
 interface Props {
   cameras: Camera[];
   fix: { lat: number; lon: number } | null;
-  focused: { id: string; lat: number; lon: number } | null;
+  focused: FocusedCamera | null;
+  onFocusCamera?: (cam: { id: string; lat: number; lon: number }) => void;
 }
 
 interface CamTarget {
@@ -24,7 +32,7 @@ interface CamTarget {
 
 // Renders all loaded cameras as a single GeoJSON source + GPU CircleLayer —
 // handles thousands of points far better than individual markers.
-export function CameraMap({ cameras, fix, focused }: Props) {
+export function CameraMap({ cameras, fix, focused, onFocusCamera }: Props) {
   // All camera moves go through one keyed remount: imperative setCamera/flyTo
   // only fired once under the new architecture, so we remount the Camera to
   // re-apply its initial center/zoom. Between moves, location updates don't
@@ -44,9 +52,10 @@ export function CameraMap({ cameras, fix, focused }: Props) {
     }
   }, [fix]);
 
-  // Tapping the alert focuses a camera: center + zoom in on it.
+  // A banner tap (recenter: true) flies + zooms to the camera; a map-dot tap
+  // (recenter: false) only highlights it (handled by the layer filter below).
   useEffect(() => {
-    if (focused) {
+    if (focused?.recenter) {
       setCam((c) => ({
         center: [focused.lon, focused.lat],
         zoom: 17,
@@ -58,6 +67,21 @@ export function CameraMap({ cameras, fix, focused }: Props) {
   const recenterOnMe = () => {
     if (!fix) return;
     setCam((c) => ({ center: [fix.lon, fix.lat], zoom: 15, key: c.key + 1 }));
+  };
+
+  // Tapping a camera dot focuses it (highlight only, no camera move).
+  const handleDotPress = (e: {
+    features?: Array<{
+      properties?: Record<string, unknown>;
+      geometry?: { coordinates?: number[] };
+    }>;
+  }) => {
+    const f = e.features?.[0];
+    const id = f?.properties?.id;
+    const coords = f?.geometry?.coordinates;
+    if (typeof id === "string" && coords && coords.length >= 2) {
+      onFocusCamera?.({ id, lat: coords[1], lon: coords[0] });
+    }
   };
 
   const featureCollection = useMemo(
@@ -82,7 +106,12 @@ export function CameraMap({ cameras, fix, focused }: Props) {
         />
         <UserLocation visible renderMode="native" />
 
-        <ShapeSource id="cameras" shape={featureCollection}>
+        <ShapeSource
+          id="cameras"
+          shape={featureCollection}
+          onPress={handleDotPress}
+          hitbox={{ width: 22, height: 22 }}
+        >
           {/* Highlight halo behind the dot for the focused camera. */}
           <CircleLayer
             id="camera-focus"

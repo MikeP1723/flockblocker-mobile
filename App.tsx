@@ -18,7 +18,7 @@ export default function App() {
   const { status, error, fix, region, loaded, nearby, paused } = useEngine();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [focused, setFocused] = useState<
-    { id: string; lat: number; lon: number } | null
+    { id: string; lat: number; lon: number; recenter: boolean } | null
   >(null);
 
   // Haptic buzz on entering an alert state (not on every fix while inside it,
@@ -51,7 +51,12 @@ export default function App() {
     <View style={styles.root}>
       <StatusBar style="light" />
       <View style={styles.mapWrap}>
-        <CameraMap cameras={loaded} fix={fix} focused={focused} />
+        <CameraMap
+          cameras={loaded}
+          fix={fix}
+          focused={focused}
+          onFocusCamera={(cam) => setFocused({ ...cam, recenter: false })}
+        />
       </View>
 
       {/* Absolute layer holds a normal SafeAreaView so insets actually apply. */}
@@ -95,7 +100,12 @@ export default function App() {
               <AlertBanner
                 nearby={nearby}
                 onPressNearest={(cam) =>
-                  setFocused({ id: cam.id, lat: cam.lat, lon: cam.lon })
+                  setFocused({
+                    id: cam.id,
+                    lat: cam.lat,
+                    lon: cam.lon,
+                    recenter: true,
+                  })
                 }
               />
             )}
