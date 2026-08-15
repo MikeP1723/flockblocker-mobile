@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect, useCallback } from "react";
+import React, { useMemo, useRef, useEffect, useState } from "react";
 import { View, Pressable, Text, StyleSheet } from "react-native";
 import {
   MapView,
@@ -18,30 +18,18 @@ interface Props {
 // Renders all loaded cameras as a single GeoJSON source + GPU CircleLayer —
 // handles thousands of points far better than individual markers.
 export function CameraMap({ cameras, fix }: Props) {
-  // MapLibre Camera handle for imperative recenter. The ref type varies across
-  // library versions, so it's kept loose.
-  const cameraRef = useRef<any>(null);
+  // Recentering by remounting the Camera (bumping its `key`) re-applies its
+  // initial center to the latest fix. This is reliable across MapLibre versions
+  // and the new architecture, where the imperative setCamera/flyTo only fired
+  // once. The map only recenters on the first fix and on button taps — between
+  // those, location updates don't move the camera, so you can pan freely.
+  const [recenterNonce, setRecenterNonce] = useState(0);
   const didInitialCenter = useRef(false);
 
-  // Recenter uses flyTo (imperative) rather than setCamera: the declarative
-  // Camera de-dupes an identical setCamera "stop", so repeat taps with the same
-  // coordinate would be ignored. flyTo animates fresh every time.
-  const recenter = useCallback(() => {
-    if (!fix) return;
-    cameraRef.current?.flyTo([fix.lon, fix.lat], 500);
-  }, [fix]);
-
-  // Center on the user the first time a fix arrives (map lets you pan freely
-  // afterward; the recenter button brings you back). setCamera here also sets
-  // the initial zoom.
   useEffect(() => {
     if (fix && !didInitialCenter.current) {
       didInitialCenter.current = true;
-      cameraRef.current?.setCamera({
-        centerCoordinate: [fix.lon, fix.lat],
-        zoomLevel: 15,
-        animationDuration: 0,
-      });
+      setRecenterNonce((n) => n + 1);
     }
   }, [fix]);
 
@@ -62,7 +50,7 @@ export function CameraMap({ cameras, fix }: Props) {
     <View style={styles.container}>
       <MapView style={styles.map} mapStyle={MAP_STYLE_URL} logoEnabled={false}>
         <MapCamera
-          ref={cameraRef}
+          key={`cam-${recenterNonce}`}
           defaultSettings={{
             centerCoordinate: fix ? [fix.lon, fix.lat] : [-84.39, 33.75],
             zoomLevel: fix ? 15 : 10,
@@ -92,7 +80,7 @@ export function CameraMap({ cameras, fix }: Props) {
 
       {fix ? (
         <Pressable
-          onPress={recenter}
+          onPress={() => setRecenterNonce((n) => n + 1)}
           style={({ pressed }) => [styles.recenter, pressed && styles.recenterPressed]}
           hitSlop={8}
           accessibilityLabel="Re-center on my location"
