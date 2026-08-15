@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  Modal,
-  View,
-  Text,
-  Pressable,
-  Switch,
-  StyleSheet,
-  SafeAreaView,
-} from "react-native";
+import { Modal, View, Text, Pressable, Switch, StyleSheet } from "react-native";
 import { useSettings } from "../hooks/useSettings.ts";
 import {
   RADIUS_OPTIONS_M,
@@ -62,7 +54,7 @@ export function SettingsSheet({ visible, onClose }: Props) {
     >
       <View style={styles.backdrop}>
         <Pressable style={styles.backdropFill} onPress={onClose} />
-        <SafeAreaView style={styles.sheet}>
+        <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.headerRow}>
             <Text style={styles.title}>Settings</Text>
@@ -104,7 +96,7 @@ export function SettingsSheet({ visible, onClose }: Props) {
               trackColor={{ true: "#e11d48", false: "#4b5563" }}
             />
           </View>
-        </SafeAreaView>
+        </View>
       </View>
     </Modal>
   );
@@ -118,7 +110,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingHorizontal: 20,
-    paddingBottom: 12,
+    paddingTop: 8,
+    paddingBottom: 36, // clears the home indicator (no safe-area-context available)
   },
   handle: {
     alignSelf: "center",
