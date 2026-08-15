@@ -32,6 +32,10 @@ export const GEOFENCE_MAX_COUNT = 200;
 // Don't re-notify for the same camera within this window.
 export const NOTIFY_COOLDOWN_MS = 5 * 60 * 1000;
 
+// Don't log the same camera to trip history more than once per this window
+// (so sitting near a camera counts as one pass, but re-passing later re-logs).
+export const ENCOUNTER_COOLDOWN_MS = 10 * 60 * 1000;
+
 // Re-sync tiles/geofences after the user moves this far from the last sync.
 export const RESYNC_DISTANCE_M = 1_000;
 

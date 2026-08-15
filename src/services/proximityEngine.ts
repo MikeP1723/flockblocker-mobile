@@ -3,6 +3,7 @@ import type { Camera } from "../data/types.ts";
 import type { NearbyCamera } from "../geo/proximity.ts";
 import { findNearby } from "../geo/proximity.ts";
 import { cameraAlertLevel, isActiveAlert } from "../geo/alertLevel.ts";
+import { recordEncounter } from "../data/tripStore.ts";
 import { camerasAround, initStore } from "../data/cameraStore.ts";
 import { syncAround } from "./tileSync.ts";
 import { planGeofences } from "../geo/geofencePlanner.ts";
@@ -16,6 +17,7 @@ import {
   GEOFENCE_PROXIMITY_RADIUS_M,
   GEOFENCE_MAX_COUNT,
   NOTIFY_COOLDOWN_MS,
+  ENCOUNTER_COOLDOWN_MS,
   RESYNC_DISTANCE_M,
 } from "../config.ts";
 
@@ -37,6 +39,7 @@ export interface EngineSnapshot {
 type Listener = (s: EngineSnapshot) => void;
 
 const tracker = createTracker(NOTIFY_COOLDOWN_MS);
+const encounterTracker = createTracker(ENCOUNTER_COOLDOWN_MS);
 let listeners: Listener[] = [];
 let snapshot: EngineSnapshot = {
   status: "idle",
@@ -107,14 +110,30 @@ async function doHandle(lat: number, lon: number, notify: boolean): Promise<void
 
   const nearby = findNearby(lat, lon, around, alertRadius);
 
-  if (notify && !enginePaused) {
+  if (!enginePaused && nearby.length > 0) {
     const now = Date.now();
     for (const cam of nearby) {
-      // Don't interrupt for cameras facing away (passive tier).
-      if (!isActiveAlert(cameraAlertLevel(cam))) continue;
-      if (shouldNotify(tracker, cam.id, now)) await notifyCamera(cam);
+      const level = cameraAlertLevel(cam);
+      // Log every pass (deduped) to trip history, regardless of tier or event.
+      if (shouldNotify(encounterTracker, cam.id, now)) {
+        void recordEncounter({
+          cameraId: cam.id,
+          type: cam.type,
+          lat: cam.lat,
+          lon: cam.lon,
+          level,
+          distanceM: cam.distanceM,
+          ts: now,
+        });
+      }
+      // Notify only for active tiers, and only on notify-eligible events
+      // (geofence crossings) — not facing-away cameras.
+      if (notify && isActiveAlert(level) && shouldNotify(tracker, cam.id, now)) {
+        await notifyCamera(cam);
+      }
     }
     prune(tracker, now);
+    prune(encounterTracker, now);
   }
 
   emit({

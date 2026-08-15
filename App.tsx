@@ -15,10 +15,12 @@ import { CameraMap } from "./src/components/CameraMap.tsx";
 import { AlertBanner } from "./src/components/AlertBanner.tsx";
 import { CameraDetails } from "./src/components/CameraDetails.tsx";
 import { SettingsSheet } from "./src/components/SettingsSheet.tsx";
+import { HistorySheet } from "./src/components/HistorySheet.tsx";
 
 export default function App() {
   const { status, error, fix, region, loaded, nearby, paused } = useEngine();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [focused, setFocused] = useState<
     { id: string; lat: number; lon: number; recenter: boolean } | null
   >(null);
@@ -83,13 +85,22 @@ export default function App() {
                 </Text>
               ) : null}
             </View>
-            <Pressable
-              onPress={() => setSettingsOpen(true)}
-              hitSlop={12}
-              style={({ pressed }) => [styles.gear, pressed && styles.gearPressed]}
-            >
-              <Text style={styles.gearIcon}>⚙️</Text>
-            </Pressable>
+            <View style={styles.headerButtons}>
+              <Pressable
+                onPress={() => setHistoryOpen(true)}
+                hitSlop={12}
+                style={({ pressed }) => [styles.gear, pressed && styles.gearPressed]}
+              >
+                <Text style={styles.gearIcon}>🕘</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setSettingsOpen(true)}
+                hitSlop={12}
+                style={({ pressed }) => [styles.gear, pressed && styles.gearPressed]}
+              >
+                <Text style={styles.gearIcon}>⚙️</Text>
+              </Pressable>
+            </View>
           </View>
         </SafeAreaView>
       </View>
@@ -135,6 +146,10 @@ export default function App() {
         visible={settingsOpen}
         onClose={() => setSettingsOpen(false)}
       />
+      <HistorySheet
+        visible={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+      />
     </View>
   );
 }
@@ -169,6 +184,7 @@ const styles = StyleSheet.create({
   subtitle: { color: "#d1d5db", fontSize: 13, marginTop: 2 },
   error: { color: "#fca5a5", fontSize: 12, marginTop: 4 },
 
+  headerButtons: { flexDirection: "row", gap: 8 },
   gear: {
     width: 40,
     height: 40,

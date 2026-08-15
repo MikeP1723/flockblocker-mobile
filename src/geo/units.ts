@@ -22,3 +22,15 @@ const COMPASS_16 = [
 export function bearingToCompass(deg: number): string {
   return COMPASS_16[Math.round(deg / 22.5) % 16];
 }
+
+// Short relative time, e.g. "just now", "5m ago", "3h ago", "2d ago".
+export function formatRelativeTime(ts: number, now: number = Date.now()): string {
+  const s = Math.max(0, Math.floor((now - ts) / 1000));
+  if (s < 60) return "just now";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  return `${d}d ago`;
+}

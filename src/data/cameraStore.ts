@@ -36,6 +36,17 @@ async function db(): Promise<SQLite.SQLiteDatabase> {
           key TEXT PRIMARY KEY,
           value TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS encounters (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          camera_id TEXT NOT NULL,
+          type TEXT NOT NULL,
+          lat REAL NOT NULL,
+          lon REAL NOT NULL,
+          level TEXT NOT NULL,
+          distance_m REAL NOT NULL,
+          ts INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_encounters_ts ON encounters(ts);
       `);
       // Migration for DBs created before last_edit_at existed. Throws (and is
       // ignored) if the column is already present.
@@ -52,6 +63,11 @@ async function db(): Promise<SQLite.SQLiteDatabase> {
 
 export async function initStore(): Promise<void> {
   await db();
+}
+
+// Shared connection for sibling stores (e.g. tripStore) — schema is owned here.
+export function getDb(): Promise<SQLite.SQLiteDatabase> {
+  return db();
 }
 
 export async function upsertCameras(cameras: Camera[]): Promise<void> {
