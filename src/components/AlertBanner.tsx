@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import type { NearbyCamera } from "../geo/proximity.ts";
+import { formatDistanceFt } from "../geo/units.ts";
 
 interface Props {
   nearby: NearbyCamera[];
@@ -26,7 +27,7 @@ export function AlertBanner({ nearby }: Props) {
         {watching ? "📸 Camera facing you" : "⚠️ Camera nearby"}
       </Text>
       <Text style={styles.alertText}>
-        {nearby.length} within range · nearest {Math.round(nearest.distanceM)} m
+        {nearby.length} within range · nearest {formatDistanceFt(nearest.distanceM)}
         {nearest.type === "flock_alpr" ? " · Flock" : ""}
       </Text>
     </View>

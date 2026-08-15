@@ -2,7 +2,7 @@ import React from "react";
 import { Modal, View, Text, Pressable, Switch, StyleSheet } from "react-native";
 import { useSettings } from "../hooks/useSettings.ts";
 import {
-  RADIUS_OPTIONS_M,
+  RADIUS_PRESETS,
   COOLDOWN_OPTIONS_MIN,
 } from "../services/settingsSchema.ts";
 
@@ -11,29 +11,32 @@ interface Props {
   onClose: () => void;
 }
 
-function ChipRow<T extends number>({
+interface ChipOption {
+  label: string;
+  value: number;
+}
+
+function ChipRow({
   options,
-  value,
-  format,
+  selected,
   onSelect,
 }: {
-  options: readonly T[];
-  value: T;
-  format: (v: T) => string;
-  onSelect: (v: T) => void;
+  options: ChipOption[];
+  selected: number;
+  onSelect: (v: number) => void;
 }) {
   return (
     <View style={styles.chipRow}>
       {options.map((opt) => {
-        const active = opt === value;
+        const active = opt.value === selected;
         return (
           <Pressable
-            key={opt}
-            onPress={() => onSelect(opt)}
+            key={opt.label}
+            onPress={() => onSelect(opt.value)}
             style={[styles.chip, active && styles.chipActive]}
           >
             <Text style={[styles.chipText, active && styles.chipTextActive]}>
-              {format(opt)}
+              {opt.label}
             </Text>
           </Pressable>
         );
@@ -66,9 +69,8 @@ export function SettingsSheet({ visible, onClose }: Props) {
           <Text style={styles.label}>Alert radius</Text>
           <Text style={styles.hint}>How close a camera must be to alert you.</Text>
           <ChipRow
-            options={RADIUS_OPTIONS_M}
-            value={settings.alertRadiusM}
-            format={(v) => `${v} m`}
+            options={RADIUS_PRESETS.map((p) => ({ label: p.label, value: p.meters }))}
+            selected={settings.alertRadiusM}
             onSelect={(alertRadiusM) => update({ alertRadiusM })}
           />
 
@@ -77,9 +79,8 @@ export function SettingsSheet({ visible, onClose }: Props) {
             Minimum time before re-alerting for the same camera.
           </Text>
           <ChipRow
-            options={COOLDOWN_OPTIONS_MIN}
-            value={settings.cooldownMinutes}
-            format={(v) => `${v} min`}
+            options={COOLDOWN_OPTIONS_MIN.map((m) => ({ label: `${m} min`, value: m }))}
+            selected={settings.cooldownMinutes}
             onSelect={(cooldownMinutes) => update({ cooldownMinutes })}
           />
 

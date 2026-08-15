@@ -7,12 +7,24 @@ export interface Settings {
   paused: boolean;
 }
 
-// Discrete choices surfaced in the UI (chips), which also define what's valid.
-export const RADIUS_OPTIONS_M = [100, 150, 250, 500];
+// Radius presets shown as chips. Labels are feet (US audience); values stay in
+// meters (what the engine + geo math use). ~250/500/1000/1500 ft.
+export interface RadiusPreset {
+  label: string;
+  meters: number;
+}
+export const RADIUS_PRESETS: RadiusPreset[] = [
+  { label: "250 ft", meters: 75 },
+  { label: "500 ft", meters: 150 },
+  { label: "1000 ft", meters: 300 },
+  { label: "1500 ft", meters: 460 },
+];
+export const RADIUS_OPTIONS_M = RADIUS_PRESETS.map((p) => p.meters);
+
 export const COOLDOWN_OPTIONS_MIN = [1, 5, 15, 30];
 
 export const DEFAULT_SETTINGS: Settings = {
-  alertRadiusM: DEFAULT_ALERT_RADIUS_M, // 150, must be a RADIUS_OPTIONS_M value
+  alertRadiusM: DEFAULT_ALERT_RADIUS_M, // 150m (≈500 ft) — must be a RADIUS_OPTIONS_M value
   cooldownMinutes: 5,
   paused: false,
 };

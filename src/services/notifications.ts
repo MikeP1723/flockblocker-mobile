@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 import type { NearbyCamera } from "../geo/proximity.ts";
+import { formatDistanceFt } from "../geo/units.ts";
 
 // Show alerts even when the app is foregrounded.
 Notifications.setNotificationHandler({
@@ -32,7 +33,7 @@ export async function notifyCamera(cam: NearbyCamera): Promise<void> {
     content: {
       title: watching ? "📸 Camera facing you" : "⚠️ Surveillance camera nearby",
       body:
-        `${isFlock ? "Flock ALPR" : "ALPR camera"} ~${Math.round(cam.distanceM)}m away` +
+        `${isFlock ? "Flock ALPR" : "ALPR camera"} ~${formatDistanceFt(cam.distanceM)} away` +
         (watching ? " — you're likely in its view." : "."),
       sound: true,
     },
