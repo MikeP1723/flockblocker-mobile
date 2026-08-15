@@ -2,6 +2,7 @@ import BackgroundGeolocation from "react-native-background-geolocation";
 import type { Camera } from "../data/types.ts";
 import type { NearbyCamera } from "../geo/proximity.ts";
 import { findNearby } from "../geo/proximity.ts";
+import { cameraAlertLevel, isActiveAlert } from "../geo/alertLevel.ts";
 import { camerasAround, initStore } from "../data/cameraStore.ts";
 import { syncAround } from "./tileSync.ts";
 import { planGeofences } from "../geo/geofencePlanner.ts";
@@ -109,6 +110,8 @@ async function doHandle(lat: number, lon: number, notify: boolean): Promise<void
   if (notify && !enginePaused) {
     const now = Date.now();
     for (const cam of nearby) {
+      // Don't interrupt for cameras facing away (passive tier).
+      if (!isActiveAlert(cameraAlertLevel(cam))) continue;
       if (shouldNotify(tracker, cam.id, now)) await notifyCamera(cam);
     }
     prune(tracker, now);

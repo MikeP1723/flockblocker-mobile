@@ -10,6 +10,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import * as Haptics from "expo-haptics";
 import { useEngine } from "./src/hooks/useEngine.ts";
+import { cameraAlertLevel, isActiveAlert } from "./src/geo/alertLevel.ts";
 import { CameraMap } from "./src/components/CameraMap.tsx";
 import { AlertBanner } from "./src/components/AlertBanner.tsx";
 import { CameraDetails } from "./src/components/CameraDetails.tsx";
@@ -28,18 +29,19 @@ export default function App() {
     ? (loaded.find((c) => c.id === focused.id) ?? null)
     : null;
 
-  // Haptic buzz on entering an alert state (not on every fix while inside it,
-  // and not while paused).
+  // Haptic buzz on entering an *active* alert (a camera facing you or of
+  // unknown direction) — facing-away cameras stay silent. Not while paused.
+  const hasActiveAlert =
+    !paused && nearby.some((c) => isActiveAlert(cameraAlertLevel(c)));
   const wasAlerting = useRef(false);
   useEffect(() => {
-    const alerting = nearby.length > 0 && !paused;
-    if (alerting && !wasAlerting.current) {
+    if (hasActiveAlert && !wasAlerting.current) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(
         () => {}
       );
     }
-    wasAlerting.current = alerting;
-  }, [nearby.length, paused]);
+    wasAlerting.current = hasActiveAlert;
+  }, [hasActiveAlert]);
 
   const subtitle =
     status === "denied"
