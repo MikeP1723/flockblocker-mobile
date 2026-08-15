@@ -44,11 +44,10 @@ export interface RegionDef {
 }
 
 // Mirror of data-pipeline regions — used to resolve which region pack a given
-// location belongs to. Extend as new region packs are published.
+// location belongs to. A single nationwide pack now covers the continental US;
+// geohash tiles are globally unique, so one region is enough.
 export const REGIONS: RegionDef[] = [
-  { name: "atlanta", bbox: [33.45, -84.75, 34.15, -84.0] },
-  { name: "bay-area", bbox: [37.2, -122.6, 38.1, -121.6] },
-  { name: "chicago", bbox: [41.6, -88.0, 42.15, -87.5] },
+  { name: "us-lower48", bbox: [24.5, -125.0, 49.5, -66.9] },
 ];
 
 export function regionForPoint(lat: number, lon: number): string | null {
