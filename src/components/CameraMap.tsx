@@ -23,25 +23,27 @@ export function CameraMap({ cameras, fix }: Props) {
   const cameraRef = useRef<any>(null);
   const didInitialCenter = useRef(false);
 
-  const centerOn = useCallback(
-    (lat: number, lon: number, animationDuration: number) => {
-      cameraRef.current?.setCamera({
-        centerCoordinate: [lon, lat],
-        zoomLevel: 15,
-        animationDuration,
-      });
-    },
-    []
-  );
+  // Recenter uses flyTo (imperative) rather than setCamera: the declarative
+  // Camera de-dupes an identical setCamera "stop", so repeat taps with the same
+  // coordinate would be ignored. flyTo animates fresh every time.
+  const recenter = useCallback(() => {
+    if (!fix) return;
+    cameraRef.current?.flyTo([fix.lon, fix.lat], 500);
+  }, [fix]);
 
   // Center on the user the first time a fix arrives (map lets you pan freely
-  // afterward; the recenter button brings you back).
+  // afterward; the recenter button brings you back). setCamera here also sets
+  // the initial zoom.
   useEffect(() => {
     if (fix && !didInitialCenter.current) {
       didInitialCenter.current = true;
-      centerOn(fix.lat, fix.lon, 0);
+      cameraRef.current?.setCamera({
+        centerCoordinate: [fix.lon, fix.lat],
+        zoomLevel: 15,
+        animationDuration: 0,
+      });
     }
-  }, [fix, centerOn]);
+  }, [fix]);
 
   const featureCollection = useMemo(
     () => ({
@@ -90,7 +92,7 @@ export function CameraMap({ cameras, fix }: Props) {
 
       {fix ? (
         <Pressable
-          onPress={() => centerOn(fix.lat, fix.lon, 500)}
+          onPress={recenter}
           style={({ pressed }) => [styles.recenter, pressed && styles.recenterPressed]}
           hitSlop={8}
           accessibilityLabel="Re-center on my location"
