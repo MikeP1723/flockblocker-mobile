@@ -35,9 +35,14 @@ export function AlertBanner({ nearby }: Props) {
 
 const styles = StyleSheet.create({
   banner: {
-    paddingVertical: 12,
+    paddingVertical: 14,
     paddingHorizontal: 16,
-    borderRadius: 14,
+    borderRadius: 16,
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
   clear: { backgroundColor: "#1f2937" },
   clearText: { color: "#9ca3af", fontSize: 15, fontWeight: "500" },
