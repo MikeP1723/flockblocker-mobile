@@ -24,6 +24,7 @@ async function db(): Promise<SQLite.SQLiteDatabase> {
           direction REAL,
           manufacturer TEXT,
           operator TEXT,
+          last_edit_at TEXT,
           geohash TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_cameras_geohash ON cameras(geohash);
@@ -36,6 +37,13 @@ async function db(): Promise<SQLite.SQLiteDatabase> {
           value TEXT NOT NULL
         );
       `);
+      // Migration for DBs created before last_edit_at existed. Throws (and is
+      // ignored) if the column is already present.
+      try {
+        await conn.execAsync(`ALTER TABLE cameras ADD COLUMN last_edit_at TEXT`);
+      } catch {
+        // column already exists
+      }
       return conn;
     })();
   }
@@ -53,8 +61,8 @@ export async function upsertCameras(cameras: Camera[]): Promise<void> {
     for (const c of cameras) {
       await conn.runAsync(
         `INSERT OR REPLACE INTO cameras
-           (id, lat, lon, type, direction, manufacturer, operator, geohash)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, lat, lon, type, direction, manufacturer, operator, last_edit_at, geohash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           c.id,
           c.lat,
@@ -63,6 +71,7 @@ export async function upsertCameras(cameras: Camera[]): Promise<void> {
           c.direction,
           c.manufacturer,
           c.operator,
+          c.lastEditAt,
           encodeGeohash(c.lat, c.lon, TILE_PRECISION),
         ]
       );
@@ -78,10 +87,12 @@ interface CameraRow {
   direction: number | null;
   manufacturer: string | null;
   operator: string | null;
+  last_edit_at: string | null;
 }
 
 function rowToCamera(r: CameraRow): Camera {
-  return { ...r, source: "osm", lastEditAt: null };
+  const { last_edit_at, ...rest } = r;
+  return { ...rest, source: "osm", lastEditAt: last_edit_at };
 }
 
 // All cameras in the geohash neighborhood of a point (for the map / working set).
@@ -90,7 +101,7 @@ export async function camerasAround(lat: number, lon: number): Promise<Camera[]>
   const cells = neighborhood(encodeGeohash(lat, lon, TILE_PRECISION));
   const placeholders = cells.map(() => "?").join(",");
   const rows = await conn.getAllAsync<CameraRow>(
-    `SELECT id, lat, lon, type, direction, manufacturer, operator
+    `SELECT id, lat, lon, type, direction, manufacturer, operator, last_edit_at
        FROM cameras WHERE geohash IN (${placeholders})`,
     cells
   );

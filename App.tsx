@@ -12,6 +12,7 @@ import * as Haptics from "expo-haptics";
 import { useEngine } from "./src/hooks/useEngine.ts";
 import { CameraMap } from "./src/components/CameraMap.tsx";
 import { AlertBanner } from "./src/components/AlertBanner.tsx";
+import { CameraDetails } from "./src/components/CameraDetails.tsx";
 import { SettingsSheet } from "./src/components/SettingsSheet.tsx";
 
 export default function App() {
@@ -20,6 +21,12 @@ export default function App() {
   const [focused, setFocused] = useState<
     { id: string; lat: number; lon: number; recenter: boolean } | null
   >(null);
+
+  // Full record for the focused camera (for the details card), looked up from
+  // the loaded working set.
+  const focusedCamera = focused
+    ? (loaded.find((c) => c.id === focused.id) ?? null)
+    : null;
 
   // Haptic buzz on entering an alert state (not on every fix while inside it,
   // and not while paused).
@@ -97,17 +104,26 @@ export default function App() {
                 <Text style={styles.pausedText}>Monitoring paused</Text>
               </View>
             ) : (
-              <AlertBanner
-                nearby={nearby}
-                onPressNearest={(cam) =>
-                  setFocused({
-                    id: cam.id,
-                    lat: cam.lat,
-                    lon: cam.lon,
-                    recenter: true,
-                  })
-                }
-              />
+              <>
+                {focusedCamera ? (
+                  <CameraDetails
+                    camera={focusedCamera}
+                    fix={fix}
+                    onClose={() => setFocused(null)}
+                  />
+                ) : null}
+                <AlertBanner
+                  nearby={nearby}
+                  onPressNearest={(cam) =>
+                    setFocused({
+                      id: cam.id,
+                      lat: cam.lat,
+                      lon: cam.lon,
+                      recenter: true,
+                    })
+                  }
+                />
+              </>
             )}
           </View>
         </SafeAreaView>

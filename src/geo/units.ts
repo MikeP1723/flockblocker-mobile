@@ -12,3 +12,13 @@ export function formatDistanceFt(meters: number): string {
   if (rounded === 0) return "<5 ft";
   return `${rounded} ft`;
 }
+
+const COMPASS_16 = [
+  "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+  "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+];
+
+// Bearing in degrees → 16-point compass label.
+export function bearingToCompass(deg: number): string {
+  return COMPASS_16[Math.round(deg / 22.5) % 16];
+}
