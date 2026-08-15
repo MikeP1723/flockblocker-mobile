@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "FlockBlocker",
+    "slug": "flockblocker",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "flockblocker",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.flockblocker",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocationWhenInUseUsageDescription": "FlockBlocker uses your location to alert you when you are near a surveillance camera. Your location never leaves your device.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "FlockBlocker needs background location to warn you about nearby surveillance cameras even when the app is closed. Your location never leaves your device.",
+        "UIBackgroundModes": [
+          "location",
+          "fetch"
+        ]
+      }
+    },
+    "android": {
+      "package": "app.flockblocker",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "RECEIVE_BOOT_COMPLETED"
+      ]
+    },
+    "plugins": [
+      "@maplibre/maplibre-react-native",
+      "expo-sqlite",
+      [
+        "react-native-background-geolocation",
+        {
+          "license": "YOUR_TRANSISTORSOFT_LICENSE_KEY"
+        }
+      ],
+      "react-native-background-fetch",
+      [
+        "expo-notifications",
+        {
+          "color": "#e11d48"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "40d8452c-c3f7-49e9-9f99-1544374635bd"
+      }
+    },
+    "owner": "flockblocker"
+  }
+}

@@ -1,0 +1,159 @@
+import React from "react";
+import {
+  Modal,
+  View,
+  Text,
+  Pressable,
+  Switch,
+  StyleSheet,
+  SafeAreaView,
+} from "react-native";
+import { useSettings } from "../hooks/useSettings.ts";
+import {
+  RADIUS_OPTIONS_M,
+  COOLDOWN_OPTIONS_MIN,
+} from "../services/settingsSchema.ts";
+
+interface Props {
+  visible: boolean;
+  onClose: () => void;
+}
+
+function ChipRow<T extends number>({
+  options,
+  value,
+  format,
+  onSelect,
+}: {
+  options: readonly T[];
+  value: T;
+  format: (v: T) => string;
+  onSelect: (v: T) => void;
+}) {
+  return (
+    <View style={styles.chipRow}>
+      {options.map((opt) => {
+        const active = opt === value;
+        return (
+          <Pressable
+            key={opt}
+            onPress={() => onSelect(opt)}
+            style={[styles.chip, active && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, active && styles.chipTextActive]}>
+              {format(opt)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function SettingsSheet({ visible, onClose }: Props) {
+  const { settings, update } = useSettings();
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+    >
+      <View style={styles.backdrop}>
+        <Pressable style={styles.backdropFill} onPress={onClose} />
+        <SafeAreaView style={styles.sheet}>
+          <View style={styles.handle} />
+          <View style={styles.headerRow}>
+            <Text style={styles.title}>Settings</Text>
+            <Pressable onPress={onClose} hitSlop={12}>
+              <Text style={styles.done}>Done</Text>
+            </Pressable>
+          </View>
+
+          <Text style={styles.label}>Alert radius</Text>
+          <Text style={styles.hint}>How close a camera must be to alert you.</Text>
+          <ChipRow
+            options={RADIUS_OPTIONS_M}
+            value={settings.alertRadiusM}
+            format={(v) => `${v} m`}
+            onSelect={(alertRadiusM) => update({ alertRadiusM })}
+          />
+
+          <Text style={styles.label}>Notification cooldown</Text>
+          <Text style={styles.hint}>
+            Minimum time before re-alerting for the same camera.
+          </Text>
+          <ChipRow
+            options={COOLDOWN_OPTIONS_MIN}
+            value={settings.cooldownMinutes}
+            format={(v) => `${v} min`}
+            onSelect={(cooldownMinutes) => update({ cooldownMinutes })}
+          />
+
+          <View style={styles.pauseRow}>
+            <View style={styles.pauseText}>
+              <Text style={styles.label}>Pause monitoring</Text>
+              <Text style={styles.hint}>
+                Stops background alerts and geofencing.
+              </Text>
+            </View>
+            <Switch
+              value={settings.paused}
+              onValueChange={(paused) => update({ paused })}
+              trackColor={{ true: "#e11d48", false: "#4b5563" }}
+            />
+          </View>
+        </SafeAreaView>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: "flex-end" },
+  backdropFill: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.5)" },
+  sheet: {
+    backgroundColor: "#1f2937",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+  },
+  handle: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#4b5563",
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  title: { color: "#fff", fontSize: 20, fontWeight: "800" },
+  done: { color: "#f87171", fontSize: 16, fontWeight: "600" },
+  label: { color: "#fff", fontSize: 16, fontWeight: "600", marginTop: 18 },
+  hint: { color: "#9ca3af", fontSize: 13, marginTop: 2, marginBottom: 8 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    backgroundColor: "#374151",
+  },
+  chipActive: { backgroundColor: "#e11d48" },
+  chipText: { color: "#d1d5db", fontSize: 14, fontWeight: "600" },
+  chipTextActive: { color: "#fff" },
+  pauseRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 8,
+  },
+  pauseText: { flex: 1, paddingRight: 12 },
+});
