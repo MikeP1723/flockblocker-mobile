@@ -69,17 +69,13 @@ export function CameraMap({ cameras, fix, focused, onFocusCamera }: Props) {
     setCam((c) => ({ center: [fix.lon, fix.lat], zoom: 15, key: c.key + 1 }));
   };
 
-  // Tapping a camera dot focuses it (highlight only, no camera move).
-  const handleDotPress = (e: {
-    features?: Array<{
-      properties?: Record<string, unknown>;
-      geometry?: { coordinates?: number[] };
-    }>;
-  }) => {
-    const f = e.features?.[0];
-    const id = f?.properties?.id;
-    const coords = f?.geometry?.coordinates;
-    if (typeof id === "string" && coords && coords.length >= 2) {
+  // Tapping a camera dot focuses it (highlight only, no camera move). The
+  // MapLibre press-event type varies, so it's read defensively.
+  const handleDotPress = (e: any) => {
+    const feature = e?.features?.[0];
+    const id = feature?.properties?.id;
+    const coords = feature?.geometry?.coordinates;
+    if (typeof id === "string" && Array.isArray(coords) && coords.length >= 2) {
       onFocusCamera?.({ id, lat: coords[1], lon: coords[0] });
     }
   };
