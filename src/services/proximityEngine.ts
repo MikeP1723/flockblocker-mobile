@@ -116,7 +116,7 @@ async function doHandle(lat: number, lon: number, notify: boolean): Promise<void
       const level = cameraAlertLevel(cam);
       // Log every pass (deduped) to trip history, regardless of tier or event.
       if (shouldNotify(encounterTracker, cam.id, now)) {
-        void recordEncounter({
+        recordEncounter({
           cameraId: cam.id,
           type: cam.type,
           lat: cam.lat,
@@ -124,7 +124,7 @@ async function doHandle(lat: number, lon: number, notify: boolean): Promise<void
           level,
           distanceM: cam.distanceM,
           ts: now,
-        });
+        }).catch((err) => console.warn("recordEncounter failed", err));
       }
       // Notify only for active tiers, and only on notify-eligible events
       // (geofence crossings) — not facing-away cameras.
