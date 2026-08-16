@@ -29,13 +29,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_TILE_BASE_URL": "https://tiles.flockblocker.app"
+        "EXPO_PUBLIC_TILE_BASE_URL": "https://pub-95ed29eb661f47d593d5f5a652b3cad2.r2.dev"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_TILE_BASE_URL": "https://tiles.flockblocker.app"
+        "EXPO_PUBLIC_TILE_BASE_URL": "https://pub-95ed29eb661f47d593d5f5a652b3cad2.r2.dev"
       }
     }
   },
