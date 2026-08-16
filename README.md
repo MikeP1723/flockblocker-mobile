@@ -2,7 +2,7 @@
 
 React Native + Expo app that shows nearby ALPR/Flock cameras on a map and alerts
 you (foreground) when you enter one's range. Consumes the geohash tiles produced
-by `../data-pipeline`.
+by `../flockblocker-data-pipeline`.
 
 > **Requires a custom dev build, not Expo Go** — MapLibre is a native module.
 
@@ -97,7 +97,7 @@ npx expo install   # aligns native module versions to your Expo SDK
 The app fetches tiles over HTTP. Serve the pipeline output:
 
 ```bash
-cd ../data-pipeline
+cd ../flockblocker-data-pipeline
 node src/pipeline.ts --region atlanta   # if you haven't already
 npx serve output --cors -l 3000
 ```
